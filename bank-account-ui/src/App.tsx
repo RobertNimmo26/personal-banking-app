@@ -1,13 +1,23 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import BankAccountsPage from './pages/BankAccountsPage';
+import { CssBaseline } from '@mui/material';
+import { ThemeProvider } from './context/ThemeContext';
+import DashboardPage from './pages/DashboardPage';
+import AccountDetailPage from './pages/AccountDetailPage';
 
 function App() {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<BankAccountsPage />} />
-      </Routes>
-    </Router>
+    <ThemeProvider>
+      <CssBaseline />
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      <Router>
+        <Routes>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/account/:type/:id" element={<AccountDetailPage />} />
+        </Routes>
+      </Router>
+    </ThemeProvider>
   );
 }
 

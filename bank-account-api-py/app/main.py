@@ -1,17 +1,40 @@
-import random
+import logging
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from .bank_account.controller import router as bank_account_router
-from .bank_account.model import BankAccount
-from .bank_account.service import BankAccountService
-from .prime.controller import router as prime_router
+from .config import ENABLE_INTEREST_PROCESSING
+from .database import close_db
+from .savings_account.controller import router as savings_account_router
+from .services.background_tasks import background_manager
+from .services.data_initializer import data_initializer
+from .total_balance.controller import router as total_balance_router
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    populate_account_data()
+    """Manage application lifecycle: startup and shutdown."""
+    # Startup
+    logger.info("Application startup initiated")
+    data_initializer.initialize_all_data()
+
+    if ENABLE_INTEREST_PROCESSING:
+        background_manager.start_interest_processing()
+        background_manager.process_interest_immediately()
+
+    logger.info("Application startup complete")
+
     yield
+
+    # Shutdown
+    logger.info("Application shutdown initiated")
+    await background_manager.stop_all_tasks()
+    close_db()
+    logger.info("Application shutdown complete")
 
 
 app = FastAPI(lifespan=lifespan)
@@ -25,48 +48,8 @@ app.add_middleware(
 )
 
 app.include_router(bank_account_router)
-app.include_router(prime_router)
-
-
-def populate_account_data():
-    names = [
-        "John Smith",
-        "Maria Garcia",
-        "Mohammed Khan",
-        "Sophie Dubois",
-        "Liam Johnson",
-        "Emma Martinez",
-        "Noah Lee",
-        "Olivia Kim",
-    ]
-    accounts = []
-
-    for i in range(20):
-        account = BankAccount(
-            i + 1, f"Account {i}", names[i % len(names)], random.randint(10, 10010)
-        )
-        accounts.append(account)
-
-    for from_acc in accounts:
-        for to_acc in accounts:
-            if from_acc != to_acc:
-                try:
-                    transfer_amt = round(random.random() * from_acc.balance)
-                    if transfer_amt > from_acc.balance:
-                        continue
-
-                    from_acc.withdraw(transfer_amt, "Debit")
-                    to_acc.deposit(transfer_amt, "Credit")
-
-                    print(
-                        f"Transfer: ${transfer_amt} from {from_acc.account_number} "
-                        f"({from_acc.account_holder_name}) to {to_acc.account_number} "
-                        f"({to_acc.account_holder_name})"
-                    )
-                except Exception as e:
-                    print(f"Transfer failed: {str(e)}")
-
-    BankAccountService.initialize_accounts(accounts)
+app.include_router(savings_account_router)
+app.include_router(total_balance_router)
 
 
 @app.get("/")

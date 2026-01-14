@@ -1,235 +1,330 @@
-# Bank Account Solution
+# Personal Banking App
 
-This solution contains a simple Bank Account MVC project with a REST API back-end and a React front-end built with Vite.
+Full-stack banking application with Python FastAPI backend and React frontend - built while testing AI coding assistants
 
-## Project Overview
+## Features
 
-### Bank Account API (Python)
-- **bank_account/controller.py**: Contains the bank account router which handles HTTP requests related to bank accounts.
-- **bank_account/model.py**: Defines the `BankAccount` class representing a bank account with properties like `id`, `account_number`, `account_holder_name`, and `balance`.
-- **bank_account/service.py**: Implements the `BankAccountService` class that provides business logic for managing bank accounts.
+- **Account Management**: Create, view, and manage bank accounts with unique account numbers
+- **Account Types**: Support for both standard and savings accounts with interest calculation
+- **Transactions**: Perform deposits, withdrawals, and transfers between accounts
+- **Transaction History**: Track all account transactions with detailed history
+- **Total Balance**: View aggregated balance across all accounts
+- **Modern UI**: React 19 with Material-UI for a responsive, intuitive interface
 
-### **Bank Account UI**
-The **Bank Account UI** is a React-based front-end application built with Vite that provides a user-friendly interface to interact with the API.
+## Project Structure
 
-- **`components/Header.tsx`**: Renders the navigation bar with links.
-- **`components/Footer.tsx`**: Displays a fixed footer with copyright information.
-- **`components/BankAccountTable.tsx`**: Fetches and displays bank account data in a table format.
-- **`api/bankAccountApi.ts`**: Handles API calls to retrieve bank accounts.
-- **`pages/BankAccountsPage.tsx`**: Main page that renders the `BankAccountTable` and integrates layout components.
+```
+personal-banking-app/
+├── bank-account-api-py/     # Python FastAPI backend
+│   ├── app/
+│   │   ├── bank_account/    # Primary accounts (CRUD, transfers, transactions)
+│   │   ├── savings_account/ # Savings accounts with interest
+│   │   ├── total_balance/   # Cross-account aggregation
+│   │   ├── database/        # SQLite database management
+│   │   ├── services/        # Shared utilities (data init, background tasks)
+│   │   └── main.py          # FastAPI application entry point
+│   ├── tests/               # Unit and E2E tests
+│   └── Makefile             # Development commands
+└── bank-account-ui/         # React TypeScript frontend
+    ├── src/
+    │   ├── api/             # API client (bankAccountApi.ts, etc.)
+    │   ├── pages/           # DashboardPage, AccountDetailPage
+    │   ├── components/      # Reusable UI components
+    │   └── context/         # React context providers
+    └── package.json
+```
 
-### Tests
-- **test_bank_account_controller.py**: Contains unit tests for the bank account controller to ensure correct handling of HTTP requests.
-- **test_bank_account_service.py**: Contains unit tests for the `BankAccountService` to verify business logic and data manipulation.
-- **test_bank_account_model.py**: Contains unit tests for the `BankAccount` model to verify the correctness of its methods.
-- **test_bank_account_e2e.py**: Contains end-to-end tests to verify the complete workflow of the application.
+## Architecture
+
+### Backend (MVC Pattern)
+Each domain module follows the MVC pattern:
+- **Controller** (`controller.py`): FastAPI router handling HTTP requests
+- **Service** (`service.py`): Business logic with `@classmethod` operations
+- **Model** (`model.py`): Domain objects with serialization (`to_dict()`, `from_dict()`)
+
+### Frontend (Component-Based)
+- **Pages**: Top-level views (Dashboard, Account Detail)
+- **Components**: Reusable UI elements (AccountCard, TransactionList, Modals)
+- **API Layer**: Centralized HTTP client for backend communication
+- **Context**: State management with React Context API
 
 ## Prerequisites
 
 Before setting up this project, ensure you have the following installed:
 
 - **Python 3.9+**: Required for the backend API
-- **pip**: Python package manager (usually comes with Python)
+- **uv**: Modern Python package manager by Astral (replaces pip/poetry)
 - **Node.js 18+** and **npm**: Required for the frontend UI
 - **Chrome browser**: Required for running UI tests (with matching ChromeDriver version)
 
-Optional but recommended:
-- **Poetry**: Modern Python dependency management tool
+### Installing uv
+```bash
+# macOS/Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
 
-## Setup Instructions
+# Windows
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 
-1. Clone the repository:
-   ```sh
-   git clone https://github.com/xSolutions365/bank-account-api-python
-   ```
-### Running the API
+# Or with pip
+pip install uv
+```
 
-1. Navigate to the project directory:
-   ```sh
-   cd bank-account-api-py
-   ```
+## Quick Start
 
-2. Install the dependencies:
-   ```sh
-   pip3 install -r requirements.txt
-   ```
+### 1. Clone the Repository
 
-3. Run the API:
-   ```sh
-   python3 -m uvicorn app.main:app --reload --port 3000
-   ```
+### 2. Backend Setup
 
-4. Open the browser and navigate to:
-   ```
-   http://localhost:3000/api/BankAccount
-   ```
-   This will display the list of bank accounts.
+Navigate to the backend directory and install dependencies:
+```bash
+cd bank-account-api-py
+uv sync
+```
 
-### Running the UI
+Start the API server:
+```bash
+make dev                            # Recommended: starts with auto-reload
+# OR
+uv run uvicorn app.main:app --reload --port 3000
+```
 
-1. Open a new terminal and navigate to the UI project directory:
-   ```sh
-   cd bank-account-ui
-   ```
+The API will be available at: http://localhost:3000/api/BankAccount
 
-2. Install the dependencies:
-   ```sh
-   npm install
-   ```
+### 3. Frontend Setup
 
-3. Run the development server:
-   ```sh
-   npm run dev
-   ```
+Open a new terminal, navigate to the frontend directory:
+```bash
+cd bank-account-ui
+npm install
+```
 
-4. Open the browser and navigate to:
-   ```
-   http://localhost:5173
-   ```
-   This will display the Bank Account UI.
-   ![Bank Account UI](<images/bank-account-ui.png>)
+Start the development server:
+```bash
+npm run dev
+```
 
-## Running Tests
+The UI will be available at: http://localhost:5173
 
-To run the tests in this project, follow these steps:
+## Development Commands
+
+### Backend (bank-account-api-py/)
+
+#### Running the Application
+```bash
+make dev          # Start with auto-reload (recommended)
+make start        # Start without auto-reload
+```
+
+#### Testing
+```bash
+make test         # Run all tests
+make test-unit    # Run unit tests only
+make test-e2e     # Run E2E tests only
+make test-cov     # Run tests with coverage report
+
+# Run specific test
+uv run pytest tests/unit/test_bank_account_service.py::test_function_name
+```
+
+#### Code Quality
+```bash
+make format       # Format code with Ruff
+make lint         # Lint code with Ruff
+make lint-fix     # Lint and auto-fix issues
+make typecheck    # Type check with ty
+make check        # Run all checks (format + lint + typecheck)
+```
+
+#### Help
+```bash
+make help         # Show all available Make commands
+```
+
+### Frontend (bank-account-ui/)
+
+```bash
+npm run dev       # Start development server
+npm run build     # Production build
+npm run lint      # Run ESLint
+npm run test:ui   # Run Selenium UI tests (requires API + UI running)
+```
+
+## Testing
 
 ### Backend Tests
 
-1. Open a terminal and navigate to the API directory.
-   ```sh
-   cd bank-account-api-py
-   ```
-2. Run the following command to execute all tests:
-   ```sh
-   python3 -m pytest
-   ```
-3. Run the following command to execute the unit tests only:
-   ```sh
-   python3 -m pytest tests/unit
-   ```
-4. Run the following command to execute the end-to-end tests only:
-   ```sh
-   python3 -m  pytest tests/e2e
-   ```
-5. Run tests with coverage:
-   ```sh
-   python3 -m pytest --cov=app --cov-report=html
-   ```
+The backend uses pytest for unit and E2E testing with an autouse fixture that resets data between tests.
+
+```bash
+cd bank-account-api-py
+
+# Run all tests
+make test
+# OR
+uv run pytest
+
+# Run only unit tests
+make test-unit
+# OR
+uv run pytest tests/unit
+
+# Run only E2E tests
+make test-e2e
+# OR
+uv run pytest tests/e2e
+
+# Run with coverage report
+make test-cov
+# OR
+uv run pytest --cov=app --cov-report=html
+
+# Run specific test file or function
+uv run pytest tests/unit/test_bank_account_service.py
+uv run pytest tests/unit/test_bank_account_service.py::test_create_account
+```
 
 ### Frontend Tests
 
-1. Make sure the API is running:
-   ```sh
-   cd bank-account-api-py
-   uvicorn app.main:app --reload --port 3000
-   ```
+The frontend uses Selenium WebDriver for UI testing. Both the API and UI must be running before executing tests.
 
-2. In a separate terminal, start the UI application:
-   ```sh
-   cd bank-account-ui
-   npm run dev
-   ```
+1. **Start the API** (Terminal 1):
+```bash
+cd bank-account-api-py
+make dev
+```
 
-3. Open a new terminal and run the UI tests:
-   ```sh
-   cd bank-account-ui
-   npm run test:ui
-   ```
+2. **Start the UI** (Terminal 2):
+```bash
+cd bank-account-ui
+npm run dev
+```
 
-   This will run Selenium-based tests that verify the UI components and functionality. The tests require both the API and UI to be running as they test the integration between them.
+3. **Run UI Tests** (Terminal 3):
+```bash
+cd bank-account-ui
+npm run test:ui
+```
 
-### Troubleshooting 
+## Troubleshooting
 
-#### ChromeDriver Version Mismatch
+### ChromeDriver Version Mismatch
 
-If you encounter a `SessionNotCreatedError` when running the UI tests (`npm run test:ui`) with an error message similar to:
+If you encounter a `SessionNotCreatedError` when running UI tests with a message like:
 ```
 SessionNotCreatedError: session not created: This version of ChromeDriver only supports Chrome version X
 Current browser version is Y...
 ```
-Update the `chromedriver` npm package to align with your currently installed Chrome browser version:
 
+Update ChromeDriver to match your Chrome browser version:
 ```bash
+cd bank-account-ui
 npm uninstall chromedriver
 npm install --save-dev chromedriver@latest
-```
-
-Then remove `node_modules` and `package-lock.json` and reinstall all dependencies:
-```bash
 rm -rf node_modules package-lock.json
 npm install
 ```
 
-After completing these steps, try running the UI tests again: `npm run test:ui`.
-
-## Dependencies
-
-### Backend Dependencies
-- `fastapi`: Modern, fast web framework for building APIs with Python.
-- `uvicorn`: ASGI server implementation for Python.
-- `pytest`: Testing framework for Python applications.
-- `pytest-cov`: Code coverage plugin for pytest.
-- `pytest-asyncio`: Plugin for testing asyncio code with pytest.
-- `httpx`: HTTP client library for Python, used for testing.
-- `black`: Code formatter for Python.
-- `flake8`: Linting tool for Python code.
-- `mypy`: Static type checker for Python.
-
-To install backend dependencies:
-```sh
-cd bank-account-api-py
-pip3 install -r requirements.txt
-# Or using Poetry (recommended)
-poetry install
-```
-
-### Frontend Dependencies
-- `react`: Declarative JavaScript library for building user interfaces.
-- `react-dom`: React package for working with the DOM.
-- `axios`: Promise-based HTTP client for API calls.
-- `@mui/material`: Material-UI component library.
-- `typescript`: Strongly-typed JavaScript for maintainable code.
-- `vite`: Fast build tool and development server.
-- `mocha`: Test framework for UI tests.
-- `selenium-webdriver`: Browser automation for end-to-end testing.
-- `chromedriver`: Chrome browser driver for Selenium tests.
-
-To install frontend dependencies:
-```sh
-cd bank-account-ui
-npm install
-```
-## Context 7 Command
-code --add-mcp '{"name":"context7","type":"stdio","command":"npx","args":["@upstash/context7-mcp@1.0.31"],"env":{"CONTEXT7_API_KEY":"${input:CONTEXT7_API_KEY}"},"gallery":"https://api.mcp.github.com","version":"1.0.31"}' --folder-uri .
-
-## Spec-kit Commands
-- /speckit.constitution [prompt] : Generates or updates the constitution.md file. It establishes the "governing principles" of the project, 
-- /speckit.specify [prompt] : Generates the Functional Specification. It takes a user's high-level intent and converts it into detailed user stories and requirements.
-- /speckit.clarify [prompt] : Identify and resolve ambiguities in the spec (optional)
-- /speckit.plan [prompt] : Creates a Technical Implementation Plan. It reads the spec and constitution to set technology stack and architecture.
-- /speckit.tasks [prompt] : Converts the technical plan into a checklist of actionable coding tasks.
-- /speckit.analyze [prompt] : Validate your plan (optional)
-- /speckit.implement [prompt] : Execute the tasks and produce the feature code
-
+Then retry: `npm run test:ui`
 
 ## Technologies Used
 
 ### Backend
-- Python 3.9+
-- FastAPI
-- Uvicorn (ASGI server)
-- pytest (for unit and E2E testing)
-- pytest-cov (for code coverage)
-- httpx (for HTTP testing)
-- black, flake8, mypy (for code quality)
+- **Python 3.9+**: Core language
+- **FastAPI**: Modern, fast web framework for APIs
+- **Uvicorn**: ASGI server for FastAPI
+- **SQLite**: Lightweight database (via SQLAlchemy)
+- **Modern Astral Stack**:
+  - **uv**: Lightning-fast package manager (replaces pip/poetry)
+  - **ruff**: All-in-one formatter and linter (replaces black, flake8, isort)
+  - **ty**: Fast type checker (replaces mypy)
+- **pytest**: Testing framework with async support
+- **pytest-cov**: Code coverage reporting
+- **httpx**: HTTP client for testing
 
 ### Frontend
-- React 19
-- TypeScript
-- Vite (build tool and dev server)
-- Material-UI (MUI)
-- Axios (HTTP client)
-- Mocha + Selenium WebDriver (for UI testing)
+- **React 19**: Latest React with modern features
+- **TypeScript**: Type-safe JavaScript
+- **Vite**: Fast build tool and dev server
+- **Material-UI (MUI)**: Component library for modern UI
+- **React Router**: Client-side routing
+- **Mocha + Selenium WebDriver**: UI testing framework
+
+## API Endpoints
+
+### Bank Accounts
+- `GET /api/BankAccount` - List all accounts
+- `POST /api/BankAccount` - Create new account
+- `GET /api/BankAccount/{id}` - Get account by ID
+- `PUT /api/BankAccount/{id}` - Update account
+- `DELETE /api/BankAccount/{id}` - Delete account
+- `POST /api/BankAccount/{id}/deposit` - Deposit funds
+- `POST /api/BankAccount/{id}/withdraw` - Withdraw funds
+- `POST /api/BankAccount/transfer` - Transfer between accounts
+
+### Savings Accounts
+- `GET /api/SavingsAccount` - List all savings accounts
+- `POST /api/SavingsAccount` - Create savings account
+- `POST /api/SavingsAccount/{id}/calculate-interest` - Calculate interest
+
+### Transactions
+- `GET /api/BankAccount/{id}/transactions` - Get transaction history
+
+### Total Balance
+- `GET /api/TotalBalance` - Get total balance across all accounts
+
+## API Conventions
+
+- **Base endpoint**: `/api/BankAccount` (singular, not plural)
+- **JSON format**: camelCase (`accountHolderName`, `accountNumber`, `balanceAfter`)
+- **HTTP Status codes**:
+  - 200 (GET - success)
+  - 201 (POST - created)
+  - 204 (PUT/DELETE - success, no content)
+  - 400 (Bad request)
+  - 404 (Not found)
+- **Error handling**: Service layer throws `HTTPException` for 404/400 errors
+
+## Development Principles
+
+1. **API-First**: Backend endpoints must be stable before UI implementation
+2. **Test-Driven Development (TDD)**: Write tests before implementing features (80% coverage minimum)
+3. **Data Integrity**: Use appropriate numeric types for monetary values; balances must reflect transaction sums
+4. **Transaction Safety**: State-changing operations must be atomic; validate funds before withdrawal
+5. **Simplicity**: Avoid over-engineering; prefer explicit code over clever abstractions
+
+## Spec-Kit Commands
+
+This project supports Spec-Kit for AI-assisted development:
+
+- `/speckit.constitution [prompt]` - Generate or update constitution.md (governing principles)
+- `/speckit.specify [prompt]` - Generate functional specification with user stories
+- `/speckit.clarify [prompt]` - Identify and resolve ambiguities in the spec
+- `/speckit.plan [prompt]` - Create technical implementation plan
+- `/speckit.tasks [prompt]` - Convert plan into actionable coding tasks
+- `/speckit.analyze [prompt]` - Validate your plan
+- `/speckit.implement [prompt]` - Execute tasks and produce feature code
+
+## Context 7 MCP Integration
+
+To add Context 7 MCP server for enhanced AI capabilities:
+```bash
+code --add-mcp '{"name":"context7","type":"stdio","command":"npx","args":["@upstash/context7-mcp@1.0.31"],"env":{"CONTEXT7_API_KEY":"${input:CONTEXT7_API_KEY}"},"gallery":"https://api.mcp.github.com","version":"1.0.31"}' --folder-uri .
+```
 
 ## Contributing
-Feel free to submit issues or pull requests for improvements or bug fixes.
+
+Contributions are welcome. Please follow these guidelines:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Write tests for your changes
+4. Ensure all tests pass (`make test` for backend, `npm run test:ui` for frontend)
+5. Run code quality checks (`make check` for backend, `npm run lint` for frontend)
+6. Commit your changes with clear commit messages
+7. Push to your fork and submit a pull request
+
+### Code Quality Standards
+- Backend: Must pass `make check` (format, lint, typecheck)
+- Frontend: Must pass `npm run lint`
+- Test coverage: Maintain or improve existing coverage (minimum 80%)
+

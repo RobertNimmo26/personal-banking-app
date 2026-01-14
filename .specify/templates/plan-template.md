@@ -31,7 +31,20 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Verify alignment with `.specify/memory/constitution.md` principles:
+
+- [ ] **I. API-First Design**: Backend endpoints designed before UI implementation
+- [ ] **II. Test-Driven Development**: Test plan included (unit + e2e coverage targets)
+- [ ] **III. Observability**: Logging/monitoring strategy defined for new endpoints
+- [ ] **IV. Simplicity**: Architecture avoids over-engineering, follows existing patterns
+- [ ] **V. Versioning**: API versioning strategy if breaking changes introduced
+- [ ] **VI. Data Integrity**: Numeric types appropriate for financial calculations (Decimal)
+- [ ] **VII. Transaction Safety**: State-changing operations designed as atomic units
+- [ ] **Security**: Authentication/authorization requirements identified (if applicable)
+- [ ] **Performance**: Response time targets defined (200ms p95 baseline)
+- [ ] **Audit Trail**: Logging mechanism for all state modifications
+
+*If any principle cannot be satisfied, document in Complexity Tracking section below.*
 
 ## Project Structure
 

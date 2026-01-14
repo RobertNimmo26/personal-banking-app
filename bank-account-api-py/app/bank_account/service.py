@@ -1,50 +1,143 @@
-from typing import List
-from fastapi import HTTPException
-from .model import BankAccount
+"""Service layer for bank account business logic."""
+
+from ..constants import TransactionTypes
+from ..exceptions import InvalidTransactionException
+from ..services.base_account_service import BaseAccountService
+from ..utils.datetime_helper import now_iso
+from .model import BankAccount, Transaction
+from .repository import BankAccountRepository, TransactionRepository
 
 
-class BankAccountService:
-    _accounts: List[BankAccount] = []
+class BankAccountService(BaseAccountService[BankAccount, BankAccountRepository]):
+    """Business logic for bank account operations."""
 
-    @classmethod
-    def get_all_accounts(cls) -> List[BankAccount]:
-        return cls._accounts
+    def __init__(self, repository: BankAccountRepository):
+        """Initialize service with repository dependency.
 
-    @classmethod
-    def get_account_by_id(cls, id: int) -> BankAccount:
-        account = next((acc for acc in cls._accounts if acc.id == id), None)
-        if not account:
-            raise HTTPException(status_code=404, detail=f"Account with ID {id} not found")
-        return account
+        Args:
+            repository: BankAccountRepository instance for data access
+        """
+        super().__init__(repository)
 
-    @classmethod
-    def add_account(cls, account: BankAccount) -> None:
-        cls._accounts.append(account)
+    def initialize_accounts(self, accounts: list[BankAccount]) -> None:
+        """Initialize accounts (for seeding/testing).
 
-    @classmethod
-    def create_account(cls, account: BankAccount) -> None:
-        account.id = len(cls._accounts) + 1
-        cls._accounts.append(account)
+        Overrides base method to also clear transactions.
 
-    @classmethod
-    def update_account(cls, updated_account: BankAccount) -> None:
-        index = next((i for i, a in enumerate(cls._accounts) if a.id == updated_account.id), None)
-        if index is None:
-            raise HTTPException(
-                status_code=404, detail=f"Account with ID {updated_account.id} not found"
-            )
-        cls._accounts[index] = updated_account
+        Args:
+            accounts: List of accounts to initialize
+        """
+        self.repository.delete_all()
+        TransactionRepository.delete_all()
+        for account in accounts:
+            self.repository.save(account)
 
-    @classmethod
-    def delete_account(cls, id: int) -> None:
+    def search_accounts(self, name_query: str) -> list[BankAccount]:
+        """Search for accounts by account holder name (case-insensitive partial match).
+
+        Args:
+            name_query: The search string to match against account holder names.
+                       Empty string returns all accounts.
+
+        Returns:
+            List of BankAccount objects matching the search criteria.
+        """
+        return self.repository.search_by_name(name_query)
+
+    def transfer_funds(self, from_id: int, to_id: int, amount: float) -> None:
+        """Transfer funds from one account to another with automatic transaction recording.
+
+        Args:
+            from_id: The ID of the source account.
+            to_id: The ID of the destination account.
+            amount: The amount to transfer.
+
+        Raises:
+            AccountNotFoundException: If accounts not found.
+            InsufficientFundsException: If source account has insufficient funds.
+            InvalidTransactionException: If transfer fails.
+        """
+        from_account = self.get_account_by_id(from_id)
+        to_account = self.get_account_by_id(to_id)
+
         try:
-            index = next((i for i, a in enumerate(cls._accounts) if a.id == id), None)
-            if index is None:
-                raise HTTPException(status_code=404, detail=f"Account with ID {id} not found")
-            cls._accounts.pop(index)
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Could not delete account: {str(e)}")
+            from_account.transfer(to_account, amount)
+        except ValueError as e:
+            raise InvalidTransactionException(str(e))
 
-    @classmethod
-    def initialize_accounts(cls, accounts: List[BankAccount]) -> None:
-        cls._accounts = accounts
+        # Save updated balances
+        self.repository.save(from_account)
+        self.repository.save(to_account)
+
+        # Create timestamp for both transactions
+        timestamp = now_iso()
+
+        # Record Transfer-Out transaction
+        transfer_out = Transaction(
+            id=0,
+            account_id=from_id,
+            type=TransactionTypes.TRANSFER_OUT,
+            amount=amount,
+            description=f"Transfer to {to_account.account_number}",
+            timestamp=timestamp,
+            balance_after=from_account.balance,
+            counterparty_account_id=to_id,
+        )
+        TransactionRepository.save(transfer_out)
+
+        # Record Transfer-In transaction
+        transfer_in = Transaction(
+            id=0,
+            account_id=to_id,
+            type=TransactionTypes.TRANSFER_IN,
+            amount=amount,
+            description=f"Transfer from {from_account.account_number}",
+            timestamp=timestamp,
+            balance_after=to_account.balance,
+            counterparty_account_id=from_id,
+        )
+        TransactionRepository.save(transfer_in)
+
+    @staticmethod
+    def add_transaction(transaction: Transaction) -> Transaction:
+        """Add a transaction to storage.
+
+        Args:
+            transaction: Transaction object to store.
+
+        Returns:
+            Transaction with assigned ID.
+        """
+        return TransactionRepository.save(transaction)
+
+    @staticmethod
+    def get_transactions_for_account(account_id: int) -> list[Transaction]:
+        """Retrieve all transactions for a specific account.
+
+        Args:
+            account_id: ID of the account to retrieve transactions for.
+
+        Returns:
+            List of Transaction objects for the account, sorted by timestamp descending (most recent first).
+        """
+        return TransactionRepository.find_by_account_id(account_id)
+
+    @staticmethod
+    def reset_transactions() -> None:
+        """Clear all transactions (for testing).
+
+        This method is primarily used in tests to reset transaction state.
+        """
+        TransactionRepository.delete_all()
+
+    @staticmethod
+    def generate_transaction_id() -> int:
+        """Generate a unique transaction ID.
+
+        Note: This method is kept for backwards compatibility but IDs
+        are now auto-generated by the database.
+
+        Returns:
+            0 (database will assign actual ID).
+        """
+        return 0

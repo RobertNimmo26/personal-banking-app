@@ -249,3 +249,11 @@ With multiple developers:
 - Commit after each task or logical group
 - Stop at any checkpoint to validate story independently
 - Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence
+
+### Banking-Specific Reminders (per Constitution)
+
+- **Data Integrity (VI)**: Use `Decimal` type for all monetary values, never `float`
+- **Transaction Safety (VII)**: Ensure all multi-account operations are atomic (all-or-nothing)
+- **Audit Trail**: Every state modification must log: timestamp, user context, transaction ID
+- **Observability (III)**: All endpoints must include request/response logging
+- **Testing (II)**: Write tests before implementation; maintain 80%+ coverage

@@ -1,0 +1,254 @@
+openapi: 3.0.3
+info:
+  title: Bank Account Transaction History API
+  description: API for retrieving transaction history for bank accounts
+  version: 1.0.0
+  contact:
+    name: Bank Account API Team
+
+servers:
+  - url: http://localhost:3000/api
+    description: Local development server
+
+paths:
+  /BankAccount/{id}/transactions:
+    get:
+      summary: Get transaction history for an account
+      description: |
+        Retrieves all transactions for a specified bank account in reverse chronological order (newest first).
+        Supports optional filtering by transaction type and date range.
+      operationId: getTransactionHistory
+      tags:
+        - Transactions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Bank account ID
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+        
+        - name: type
+          in: query
+          required: false
+          description: Filter transactions by type
+          schema:
+            type: string
+            enum:
+              - Opening
+              - Credit
+              - Debit
+              - Transfer-Out
+              - Transfer-In
+          example: Credit
+        
+        - name: from_date
+          in: query
+          required: false
+          description: Filter transactions from this date (ISO 8601 format)
+          schema:
+            type: string
+            format: date-time
+          example: "2025-01-01T00:00:00"
+        
+        - name: to_date
+          in: query
+          required: false
+          description: Filter transactions up to this date (ISO 8601 format)
+          schema:
+            type: string
+            format: date-time
+          example: "2025-12-31T23:59:59"
+      
+      responses:
+        '200':
+          description: Transaction history retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionHistoryResponse'
+              examples:
+                unfiltered:
+                  summary: All transactions for account
+                  value:
+                    accountId: 1
+                    accountNumber: "Account 0"
+                    currentBalance: 5432.10
+                    totalCount: 47
+                    transactions:
+                      - id: 152
+                        accountId: 1
+                        type: "Transfer-In"
+                        amount: 250.00
+                        description: "Transfer from Account 5"
+                        timestamp: "2025-01-10T14:32:15.123456"
+                        balanceAfter: 5432.10
+                        counterpartyAccountId: 6
+                      - id: 151
+                        accountId: 1
+                        type: "Debit"
+                        amount: 45.50
+                        description: "Coffee Shop"
+                        timestamp: "2025-01-10T09:15:00.000000"
+                        balanceAfter: 5182.10
+                        counterpartyAccountId: null
+                      - id: 1
+                        accountId: 1
+                        type: "Opening"
+                        amount: 5000.00
+                        description: "Account Opened"
+                        timestamp: "2025-01-01T09:00:00.000000"
+                        balanceAfter: 5000.00
+                        counterpartyAccountId: null
+                
+                filtered_by_type:
+                  summary: Only credit transactions
+                  value:
+                    accountId: 1
+                    accountNumber: "Account 0"
+                    currentBalance: 5432.10
+                    totalCount: 12
+                    transactions:
+                      - id: 152
+                        accountId: 1
+                        type: "Credit"
+                        amount: 250.00
+                        description: "Salary Deposit"
+                        timestamp: "2025-01-10T14:32:15.123456"
+                        balanceAfter: 5432.10
+                        counterpartyAccountId: null
+        
+        '400':
+          description: Invalid query parameters (malformed date format)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Invalid date format for from_date. Expected ISO 8601 format."
+        
+        '404':
+          description: Bank account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Account with ID 999 not found"
+        
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "An unexpected error occurred"
+
+components:
+  schemas:
+    TransactionHistoryResponse:
+      type: object
+      required:
+        - accountId
+        - accountNumber
+        - currentBalance
+        - totalCount
+        - transactions
+      properties:
+        accountId:
+          type: integer
+          description: ID of the bank account
+          example: 1
+        accountNumber:
+          type: string
+          description: Account number
+          example: "Account 0"
+        currentBalance:
+          type: number
+          format: double
+          description: Current account balance
+          example: 5432.10
+        totalCount:
+          type: integer
+          description: Total number of transactions (filtered if filters applied)
+          example: 47
+        transactions:
+          type: array
+          description: List of transactions in reverse chronological order
+          items:
+            $ref: '#/components/schemas/Transaction'
+    
+    Transaction:
+      type: object
+      required:
+        - id
+        - accountId
+        - type
+        - amount
+        - description
+        - timestamp
+        - balanceAfter
+      properties:
+        id:
+          type: integer
+          description: Unique transaction identifier
+          example: 152
+        accountId:
+          type: integer
+          description: ID of the account this transaction belongs to
+          example: 1
+        type:
+          type: string
+          enum:
+            - Opening
+            - Credit
+            - Debit
+            - Transfer-Out
+            - Transfer-In
+          description: Transaction category
+          example: "Credit"
+        amount:
+          type: number
+          format: double
+          description: Transaction amount (always positive)
+          minimum: 0.01
+          example: 250.00
+        description:
+          type: string
+          description: Human-readable transaction description
+          maxLength: 200
+          example: "Salary Deposit"
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 formatted transaction timestamp
+          example: "2025-01-10T14:32:15.123456"
+        balanceAfter:
+          type: number
+          format: double
+          description: Account balance immediately after this transaction
+          minimum: 0
+          example: 5432.10
+        counterpartyAccountId:
+          type: integer
+          nullable: true
+          description: For transfers, ID of the other account involved (null otherwise)
+          example: 6
+    
+    ErrorResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          description: Error message describing what went wrong
+          example: "Account with ID 999 not found"
+
+tags:
+  - name: Transactions
+    description: Operations related to transaction history
+
